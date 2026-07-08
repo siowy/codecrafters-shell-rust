@@ -9,7 +9,7 @@ fn main() {
         let mut command = String::new();
         io::stdin().read_line(&mut command).unwrap();
 
-        match command.as_str() {
+        match &*command {
             "exit" => break,
             _ => println!("{}: command not found", command.trim()),
         }
