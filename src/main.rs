@@ -1,6 +1,8 @@
 #[allow(unused_imports)]
 use std::io::{self, Write};
 
+const BUILTINS: &[&str] = &["echo", "exit", "type"];
+
 fn main() {
     loop {
         print!("$ ");
@@ -21,6 +23,7 @@ fn main() {
         match cmd {
             "exit" => break,
             "echo" => handle_echo(&args),
+            "type" => handle_type(&args),
             _ => println!("{}: command not found", cmd),
         }
     }
@@ -28,4 +31,23 @@ fn main() {
 
 fn handle_echo(args: &[&str]) {
     println!("{}", args.join(" "));
+}
+
+fn handle_type(args: &[&str]) {
+    if args.is_empty() {
+        println!("type: missing argument");
+        return
+    }
+
+    for &cmd in args {
+        if is_builtin(cmd) {
+            println!("{} is a shell builtin", cmd);
+        } else {
+            println!("{}: not found", cmd);
+        }
+    }
+}
+
+fn is_builtin(cmd: &str) -> bool {
+    BUILTINS.contains(&cmd)
 }
