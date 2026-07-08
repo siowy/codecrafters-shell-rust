@@ -6,12 +6,26 @@ fn main() {
         print!("$ ");
         io::stdout().flush().unwrap();
 
-        let mut command = String::new();
-        io::stdin().read_line(&mut command).unwrap();
+        let mut input: String = String::new();
+        io::stdin().read_line(&mut input).unwrap();
 
-        match command.trim() {
+        let input: &str = input.trim();
+        if input.is_empty() {
+            continue;
+        }
+
+        let mut parts: std::str::SplitWhitespace<'_> = input.split_whitespace();
+        let cmd: &str = parts.next().unwrap();
+        let args: Vec<&str> = parts.collect();
+
+        match cmd {
             "exit" => break,
-            _ => println!("{}: command not found", command.trim()),
+            "echo" => handle_echo(&args),
+            _ => println!("{}: command not found", cmd),
         }
     }
+}
+
+fn handle_echo(args: &[&str]) {
+    println!("{}", args.join(" "));
 }
