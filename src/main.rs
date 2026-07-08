@@ -9,6 +9,9 @@ fn main() {
         let mut command = String::new();
         io::stdin().read_line(&mut command).unwrap();
 
-        println!("{}: command not found", command.trim());
+        match command.as_str() {
+            "exit" => break,
+            _ => println!("{}: command not found", command.trim()),
+        }
     }
 }
