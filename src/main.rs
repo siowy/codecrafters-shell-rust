@@ -24,6 +24,7 @@ fn main() {
         match cmd {
             "exit" => break,
             "echo" => handle_echo(&args),
+            "pwd" => handle_pwd(),
             "type" => handle_type(&args),
             _ => {
                 if let Ok(_) = which::which(cmd) {
@@ -57,6 +58,13 @@ fn handle_executable(cmd: &str, args: &[&str]) {
         Err(e) => {
             eprintln!("Error executing {}: {}", cmd, e);
         }
+    }
+}
+
+fn handle_pwd() {
+    match std::env::current_dir() {
+        Ok(path) => println!("{}", path.display()),
+        Err(e) => eprintln!("Error getting current directory: {}", e),
     }
 }
 
