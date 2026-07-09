@@ -1,7 +1,6 @@
 #[allow(unused_imports)]
 use std::io::{self, Write};
-
-use which::which;
+use std::process::Command;
 
 const BUILTINS: &[&str] = &["echo", "exit", "type"];
 
@@ -26,13 +25,39 @@ fn main() {
             "exit" => break,
             "echo" => handle_echo(&args),
             "type" => handle_type(&args),
-            _ => println!("{}: command not found", cmd),
+            _ => {
+                if cmd.starts_with("./") {
+                    handle_executable(&cmd[2..], &args);
+                } else {
+                    println!("{}: command not found", cmd)
+                }
+            },
         }
     }
 }
 
 fn handle_echo(args: &[&str]) {
     println!("{}", args.join(" "));
+}
+
+fn handle_executable(cmd: &str, args: &[&str]) {
+    let output = Command::new(cmd)
+        .args(args)
+        .output();
+
+    match output {
+        Ok(output) => {
+            if !output.stdout.is_empty() {
+                print!("{}", String::from_utf8_lossy(&output.stdout));
+            }
+            if !output.stderr.is_empty() {
+                eprint!("{}", String::from_utf8_lossy(&output.stderr));
+            }
+        },
+        Err(e) => {
+            eprintln!("Error executing {}: {}", cmd, e);
+        }
+    }
 }
 
 fn handle_type(args: &[&str]) {
