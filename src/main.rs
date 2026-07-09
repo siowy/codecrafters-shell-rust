@@ -1,6 +1,8 @@
 #[allow(unused_imports)]
 use std::io::{self, Write};
 
+use which::which;
+
 const BUILTINS: &[&str] = &["echo", "exit", "type"];
 
 fn main() {
@@ -42,6 +44,8 @@ fn handle_type(args: &[&str]) {
     for &cmd in args {
         if is_builtin(cmd) {
             println!("{} is a shell builtin", cmd);
+        } else if let Ok(path) = which::which(cmd) {
+            println!("{} is {}", cmd, path.display());
         } else {
             println!("{}: not found", cmd);
         }
