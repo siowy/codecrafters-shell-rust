@@ -26,8 +26,8 @@ fn main() {
             "echo" => handle_echo(&args),
             "type" => handle_type(&args),
             _ => {
-                if cmd.starts_with("./") {
-                    handle_executable(&cmd[2..], &args);
+                if let Ok(_) = which::which(cmd) {
+                    handle_executable(&cmd, &args);
                 } else {
                     println!("{}: command not found", cmd)
                 }
