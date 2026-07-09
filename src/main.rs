@@ -2,7 +2,7 @@
 use std::io::{self, Write};
 use std::process::Command;
 
-const BUILTINS: &[&str] = &["echo", "exit", "type"];
+const BUILTINS: &[&str] = &["echo", "exit", "pwd", "type"];
 
 fn main() {
     loop {
