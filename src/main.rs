@@ -23,6 +23,7 @@ fn main() {
 
         match cmd {
             "exit" => break,
+            "cd" => handle_cd(&args),
             "echo" => handle_echo(&args),
             "pwd" => handle_pwd(),
             "type" => handle_type(&args),
@@ -33,6 +34,27 @@ fn main() {
                     println!("{}: command not found", cmd)
                 }
             },
+        }
+    }
+}
+
+fn handle_cd(args: &[&str]) {
+    if args.is_empty() {
+        println!("type: missing argument");
+        return
+    }
+
+    for &arg in args {
+        let path = std::path::Path::new(arg);
+
+        if !path.is_dir() {
+            println!("cd: {}: No such file or directory", path.to_str().unwrap());
+            return
+        }
+
+        match std::env::set_current_dir(path) {
+            Ok(_) => return,
+            Err(e) => eprintln!("Failed to change directory: {}", e),
         }
     }
 }
