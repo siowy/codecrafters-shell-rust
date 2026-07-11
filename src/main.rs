@@ -45,7 +45,29 @@ fn handle_cd(args: &[&str]) {
     }
 
     for &arg in args {
-        let path = std::path::Path::new(arg);
+        let path_buf: std::path::PathBuf;
+
+        if arg.starts_with("~") {
+            match std::env::home_dir() {
+                Some(home) => {
+                    if arg == "~" {
+                        path_buf = home;
+                    } else if arg.starts_with("~/") {
+                        path_buf = home.join(&arg[2..]);
+                    } else {
+                        path_buf = std::path::PathBuf::from(arg);
+                    }
+                }
+                _ => {
+                    eprintln!("Failed to obtain home directory");
+                    return
+                }
+            }
+        } else {
+            path_buf = std::path::PathBuf::from(arg);
+        }
+
+        let path = path_buf.as_path();
 
         if !path.is_dir() {
             println!("cd: {}: No such file or directory", path.to_str().unwrap());
