@@ -149,8 +149,17 @@ fn tokenise(input: &str) -> Vec<String> {
     let mut quote_state: QuoteState = QuoteState::None;
     let mut in_token: bool = false;
 
-    for c in input.chars() {
+    let mut chars: std::iter::Peekable<std::str::Chars<'_>> = input.chars().peekable();
+
+    while let Some(c) = chars.next() {
         match c {
+            '\\' if quote_state == QuoteState::None => {
+                if let Some(next_c) = chars.next() {
+                    current.push(next_c);
+                    in_token = true;
+                }
+            }
+
             '\'' if quote_state == QuoteState::None => {
                 quote_state = QuoteState::Single;
                 in_token = true;
