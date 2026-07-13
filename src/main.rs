@@ -160,6 +160,18 @@ fn tokenise(input: &str) -> Vec<String> {
                 }
             }
 
+            '\\' if quote_state == QuoteState::Double => {
+                match chars.peek() {
+                    Some('"') | Some('\\') => {
+                        current.push(chars.next().unwrap());
+                    }
+                    _ => {
+                        current.push('\\');
+                    }
+                }
+                in_token = true;
+            }
+
             '\'' if quote_state == QuoteState::None => {
                 quote_state = QuoteState::Single;
                 in_token = true;
