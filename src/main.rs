@@ -4,6 +4,13 @@ use std::process::Command;
 
 const BUILTINS: &[&str] = &["echo", "exit", "pwd", "type"];
 
+#[derive(PartialEq)]
+enum QuoteState {
+    None,
+    Single,
+    Double,
+}
+
 fn main() {
     loop {
         print!("$ ");
@@ -137,23 +144,32 @@ fn is_builtin(cmd: &str) -> bool {
 }
 
 fn tokenise(input: &str) -> Vec<String> {
-    let mut tokens = Vec::new();
+    let mut tokens: Vec<String> = Vec::new();
     let mut current: String = String::new();
-    let mut in_single_quotes: bool = false;
+    let mut quote_state: QuoteState = QuoteState::None;
     let mut in_token: bool = false;
 
     for c in input.chars() {
         match c {
-            '\'' if !in_single_quotes => {
-                in_single_quotes = true;
+            '\'' if quote_state == QuoteState::None => {
+                quote_state = QuoteState::Single;
                 in_token = true;
             }
 
-            '\'' if in_single_quotes => {
-                in_single_quotes = false;
+            '\'' if quote_state == QuoteState::Single => {
+                quote_state = QuoteState::None;
             }
 
-            c if c.is_whitespace() && !in_single_quotes => {
+            '"' if quote_state == QuoteState::None => {
+                quote_state = QuoteState::Double;
+                in_token = true;
+            }
+
+            '"' if quote_state == QuoteState::Double => {
+                quote_state = QuoteState::None;
+            }
+
+            c if c.is_whitespace() && quote_state == QuoteState::None => {
                 if in_token {
                     tokens.push(std::mem::take(&mut current));
                     in_token = false
