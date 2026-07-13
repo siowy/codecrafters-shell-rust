@@ -17,18 +17,21 @@ fn main() {
             continue;
         }
 
-        let mut parts: std::str::SplitWhitespace<'_> = input.split_whitespace();
-        let cmd: &str = parts.next().unwrap();
-        let args: Vec<&str> = parts.collect();
+        let mut parts: std::vec::IntoIter<String> = tokenise(input).into_iter();
+        let cmd: String = match parts.next() {
+            Some(c) => c,
+            None => continue,
+        };
+        let args: Vec<String> = parts.collect();
 
-        match cmd {
+        match cmd.as_str() {
             "exit" => break,
             "cd" => handle_cd(&args),
             "echo" => handle_echo(&args),
             "pwd" => handle_pwd(),
             "type" => handle_type(&args),
             _ => {
-                if let Ok(_) = which::which(cmd) {
+                if let Ok(_) = which::which(&cmd) {
                     handle_executable(&cmd, &args);
                 } else {
                     println!("{}: command not found", cmd)
@@ -38,13 +41,13 @@ fn main() {
     }
 }
 
-fn handle_cd(args: &[&str]) {
+fn handle_cd(args: &[String]) {
     if args.is_empty() {
         println!("type: missing argument");
         return
     }
 
-    for &arg in args {
+    for arg in args {
         let path_buf: std::path::PathBuf;
 
         if arg.starts_with("~") {
@@ -81,11 +84,11 @@ fn handle_cd(args: &[&str]) {
     }
 }
 
-fn handle_echo(args: &[&str]) {
+fn handle_echo(args: &[String]) {
     println!("{}", args.join(" "));
 }
 
-fn handle_executable(cmd: &str, args: &[&str]) {
+fn handle_executable(cmd: &String, args: &[String]) {
     let output = Command::new(cmd)
         .args(args)
         .output();
@@ -112,13 +115,13 @@ fn handle_pwd() {
     }
 }
 
-fn handle_type(args: &[&str]) {
+fn handle_type(args: &[String]) {
     if args.is_empty() {
         println!("type: missing argument");
         return
     }
 
-    for &cmd in args {
+    for cmd in args {
         if is_builtin(cmd) {
             println!("{} is a shell builtin", cmd);
         } else if let Ok(path) = which::which(cmd) {
@@ -131,4 +134,42 @@ fn handle_type(args: &[&str]) {
 
 fn is_builtin(cmd: &str) -> bool {
     BUILTINS.contains(&cmd)
+}
+
+fn tokenise(input: &str) -> Vec<String> {
+    let mut tokens = Vec::new();
+    let mut current: String = String::new();
+    let mut in_single_quotes: bool = false;
+    let mut in_token: bool = false;
+
+    for c in input.chars() {
+        match c {
+            '\'' if !in_single_quotes => {
+                in_single_quotes = true;
+                in_token = true;
+            }
+
+            '\'' if in_single_quotes => {
+                in_single_quotes = false;
+            }
+
+            c if c.is_whitespace() && !in_single_quotes => {
+                if in_token {
+                    tokens.push(std::mem::take(&mut current));
+                    in_token = false
+                }
+            }
+
+            c => {
+                current.push(c);
+                in_token = true;
+            }
+        }
+    }
+
+    if in_token {
+        tokens.push(current);
+    }
+
+    tokens
 }
