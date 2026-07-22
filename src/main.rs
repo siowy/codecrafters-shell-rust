@@ -223,6 +223,7 @@ fn tokenise(input: &str) -> Vec<String> {
                 let fd_prefix: Option<String> = if in_token && (current == "1" || current == "2") {
                     let prefix: String = current.clone();
                     current.clear();
+                    in_token = false;
                     Some(prefix)
                 } else {
                     None
