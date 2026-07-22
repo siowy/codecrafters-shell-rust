@@ -234,9 +234,6 @@ fn tokenise(input: &str) -> Vec<String> {
 }
 
 fn write_stream(text: String, redirect: Option<String>, is_stderr: bool) {
-    if text.is_empty() {
-        return;
-    }
     match redirect {
         Some(path) => match File::create(&path) {
             Ok(mut file) => {
@@ -246,7 +243,14 @@ fn write_stream(text: String, redirect: Option<String>, is_stderr: bool) {
             }
             Err(e) => eprintln!("Failed to open {}: {}", path, e),
         }
-        None if is_stderr => eprint!("{}", text),
-        None => print!("{}", text),
+        None => {
+            if !text.is_empty() {
+                if is_stderr {
+                    eprint!("{}", text);
+                } else {
+                    print!("{}", text);
+                }
+            }
+        }
     }
 }
