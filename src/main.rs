@@ -1,5 +1,6 @@
 #[allow(unused_imports)]
 use std::fs::File;
+use std::fs::OpenOptions;
 use std::io::{self, Write};
 use std::process::Command;
 
@@ -16,7 +17,9 @@ struct ParsedCommand {
     cmd: String,
     args: Vec<String>,
     stdout_redirect: Option<String>,
+    stdout_append: bool,
     stderr_redirect: Option<String>,
+    stderr_append: bool,
 }
 
 fn main() {
@@ -56,8 +59,8 @@ fn main() {
             }
         };
 
-        write_stream(stdout, parsed.stdout_redirect, false);
-        write_stream(stderr, parsed.stderr_redirect, true);
+        write_stream(stdout, parsed.stdout_redirect, parsed.stdout_append, false);
+        write_stream(stderr, parsed.stderr_redirect, parsed.stderr_append, true);
     }
 }
 
@@ -134,17 +137,33 @@ fn parse_cmd(tokens: Vec<String>) -> Option<ParsedCommand> {
     let cmd: String = iter.next()?;
     let mut args: Vec<String> = Vec::new();
     let mut stdout_redirect: Option<String> = None;
+    let mut stdout_append: bool = false;
     let mut stderr_redirect: Option<String> = None;
+    let mut stderr_append: bool = false;
 
     let mut tokens: std::iter::Peekable<std::vec::IntoIter<String>> = iter.peekable();
     while let Some(tok) = tokens.next() {
         match tok.as_str() {
-            ">" => stdout_redirect = tokens.next(),
-            "2>" => stderr_redirect = tokens.next(),
+            ">" | "1>" => {
+                stdout_redirect = tokens.next();
+                stdout_append = false;
+            }
+            ">>" | "1>>" => {
+                stdout_redirect = tokens.next();
+                stdout_append = true;
+            }
+            "2>" => {
+                stderr_redirect = tokens.next();
+                stderr_append = false;
+            }
+            "2>>" => {
+                stderr_redirect = tokens.next();
+                stderr_append = true;
+            }
             _ => args.push(tok),
         }
     }
-    Some(ParsedCommand { cmd, args, stdout_redirect, stderr_redirect })
+    Some(ParsedCommand { cmd, args, stdout_redirect, stdout_append, stderr_redirect, stderr_append })
 }
 
 fn tokenise(input: &str) -> Vec<String> {
@@ -195,21 +214,34 @@ fn tokenise(input: &str) -> Vec<String> {
             }
 
             '>' if quote_state == QuoteState::None => {
-                if in_token && (current == "1" || current == "2") {
-                    if current == "2" {
-                        tokens.push("2>".to_string());
-                    } else {
-                        tokens.push(">".to_string());
-                    }
-                    current.clear();
-                    in_token = false;
-                } else {
-                    if in_token {
-                        tokens.push(std::mem::take(&mut current));
-                        in_token = false;
-                    }
-                    tokens.push(">".to_string());
+                let is_append = chars.peek() == Some(&'>');
+                
+                if is_append {
+                    chars.next();
                 }
+
+                let fd_prefix: Option<String> = if in_token && (current == "1" || current == "2") {
+                    let prefix: String = current.clone();
+                    current.clear();
+                    Some(prefix)
+                } else {
+                    None
+                };
+                
+                if in_token {
+                    tokens.push(std::mem::take(&mut current));
+                    in_token = false;
+                }
+
+                let op = match (fd_prefix.as_deref(), is_append) {
+                    (Some("2"), true) => "2>>",
+                    (Some("2"), false) => "2>",
+                    (Some("1"), true) => "1>>",
+                    (_, true) => ">>",
+                    (_, false) => ">",
+                };
+
+                tokens.push(op.to_string());
             }
 
             c if c.is_whitespace() && quote_state == QuoteState::None => {
@@ -233,15 +265,27 @@ fn tokenise(input: &str) -> Vec<String> {
     tokens
 }
 
-fn write_stream(text: String, redirect: Option<String>, is_stderr: bool) {
+fn write_stream(text: String, redirect: Option<String>, append: bool, is_stderr: bool) {
     match redirect {
-        Some(path) => match File::create(&path) {
-            Ok(mut file) => {
-                if let Err(e) = file.write_all(text.as_bytes()) {
-                    eprintln!("Failed to write to {}: {}", path, e);
-                }
+        Some(path) => {
+            let file_result = if append {
+                OpenOptions::new().create(true).append(true).open(&path)
+            } else {
+                File::create(&path)
+            };
+
+            match file_result {
+                Ok(mut file) => {
+                    if !text.is_empty() {
+                        if let Err(e) = file.write_all(text.as_bytes()) {
+                            eprintln!("Failed to write to {}: {}", path, e);
+                        }
+                    }
+                },
+                Err(e) => {
+                    eprintln!("Failed to open {}: {}", path, e);
+                },
             }
-            Err(e) => eprintln!("Failed to open {}: {}", path, e),
         }
         None => {
             if !text.is_empty() {
