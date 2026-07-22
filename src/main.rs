@@ -1,4 +1,3 @@
-use std::f32::consts::E;
 #[allow(unused_imports)]
 use std::fs::File;
 use std::io::{self, Write};
@@ -96,7 +95,7 @@ fn handle_executable(cmd: &String, args: &[String]) -> (String, String) {
         Ok(output) => (
             String::from_utf8_lossy(&output.stdout).into_owned(),
             String::from_utf8_lossy(&output.stderr).into_owned(),
-        )
+        ),
         Err(e) => (String::new(), format!("{}: {}\n", cmd, e)),
     }
 }
