@@ -197,14 +197,18 @@ fn tokenise(input: &str) -> Vec<String> {
             '>' if quote_state == QuoteState::None => {
                 if in_token && (current == "1" || current == "2") {
                     if current == "2" {
-                        tokens.push("2".to_string());
+                        tokens.push("2>".to_string());
+                    } else {
+                        tokens.push(">".to_string());
                     }
                     current.clear();
-                } else if in_token {
-                    tokens.push(std::mem::take(&mut current));
+                } else {
+                    if in_token {
+                        tokens.push(std::mem::take(&mut current));
+                        in_token = false;
+                    }
+                    tokens.push(">".to_string());
                 }
-                in_token = false;
-                tokens.push(">".to_string());
             }
 
             c if c.is_whitespace() && quote_state == QuoteState::None => {
