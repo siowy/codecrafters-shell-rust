@@ -1,3 +1,4 @@
+use std::f32::consts::E;
 #[allow(unused_imports)]
 use std::fs::File;
 use std::io::{self, Write};
@@ -16,6 +17,7 @@ struct ParsedCommand {
     cmd: String,
     args: Vec<String>,
     stdout_redirect: Option<String>,
+    stderr_redirect: Option<String>,
 }
 
 fn main() {
@@ -34,110 +36,81 @@ fn main() {
         let tokens: Vec<String> = tokenise(input);
 
         let Some(parsed) = parse_cmd(tokens) else { continue };
-        let output = match parsed.cmd.as_str() {
+
+        let (stdout, stderr) = match parsed.cmd.as_str() {
             "exit" => {
                 let code = parsed.args.first()
                     .and_then(|s| s.parse::<i32>().ok())
                     .unwrap_or(0);
                 std::process::exit(code);
             },
-            "cd" => { handle_cd(&parsed.args); None },
-            "echo" => Some(handle_echo(&parsed.args)),
-            "pwd" => Some(handle_pwd()),
-            "type" => Some(handle_type(&parsed.args)),
+            "cd" => handle_cd(&parsed.args),
+            "echo" => handle_echo(&parsed.args),
+            "pwd" => handle_pwd(),
+            "type" => handle_type(&parsed.args),
             _ => {
-                if let Ok(_) = which::which(&parsed.cmd) {
-                    Some(handle_executable(&parsed.cmd, &parsed.args))
+                if which::which(&parsed.cmd).is_ok() {
+                    handle_executable(&parsed.cmd, &parsed.args)
                 } else {
-                    println!("{}: command not found", parsed.cmd);
-                    None
+                    (String::new(), format!("{}: command not found\n", parsed.cmd))
                 }
             }
         };
 
-        if let Some(text) = output {
-            match parsed.stdout_redirect {
-                Some(ref path) => {
-                    match File::create(path) {
-                        Ok(mut file) => {
-                            if let Err(e) = file.write_all(text.as_bytes()) {
-                                eprintln!("Failed to write to {}: {}", path, e);
-                            }
-                        },
-                        Err(e) => eprintln!("Failed to open {}: {}", path, e),
-                    }
-                }
-                None => print!("{}", text),
-            }
-        }
+        write_stream(stdout, parsed.stdout_redirect, false);
+        write_stream(stderr, parsed.stderr_redirect, true);
     }
 }
 
-fn handle_cd(args: &[String]) {
+fn handle_cd(args: &[String]) -> (String, String) {
     let Some(arg) = args.first() else {
-        println!("cd: missing argument");
-        return
+        return (String::new(), "cd: missing argument\n".to_string());
     };
 
     let path_buf = if arg == "~" || arg.starts_with("~/") {
         match dirs::home_dir() {
             Some(home) if arg == "~" => home,
             Some(home) => home.join(&arg[2..]),
-            None => {
-                eprintln!("Failed to obtain home directory");
-                return
-            }
+            None => return (String::new(), "cd: could not determine home directory\n".to_string()),
         }
     } else {
         std::path::PathBuf::from(arg)
     };
 
     if !path_buf.is_dir() {
-        println!("cd: {}: No such file or directory", path_buf.display());
-        return;
+        return (String::new(), format!("cd: {}: No such file or directory\n", path_buf.display()));
     }
 
-    if let Err(e) = std::env::set_current_dir(&path_buf) {
-        eprintln!("cd: {}", e);
+    match std::env::set_current_dir(&path_buf) {
+        Ok(_) => (String::new(), String::new()),
+        Err(e) => (String::new(), format!("cd: {}\n", e)),
     }
 }
 
-fn handle_echo(args: &[String]) -> String {
-    format!("{}\n", args.join(" "))
+fn handle_echo(args: &[String]) -> (String, String) {
+    (format!("{}\n", args.join(" ")), String::new())
 }
 
-fn handle_executable(cmd: &String, args: &[String]) -> String {
-    let res = Command::new(cmd)
-        .args(args)
-        .output();
-
-    let mut out: String = String::new();
-    match res {
-        Ok(output) => {
-            if !output.stdout.is_empty() {
-                out.push_str(&String::from_utf8_lossy(&output.stdout));
-            }
-            if !output.stderr.is_empty() {
-                eprint!("{}", String::from_utf8_lossy(&output.stderr));
-            }
-        },
-        Err(e) => {
-            eprintln!("Error executing {}: {}", cmd, e);
-        }
+fn handle_executable(cmd: &String, args: &[String]) -> (String, String) {
+    match Command::new(cmd).args(args).output() {
+        Ok(output) => (
+            String::from_utf8_lossy(&output.stdout).into_owned(),
+            String::from_utf8_lossy(&output.stderr).into_owned(),
+        )
+        Err(e) => (String::new(), format!("{}: {}\n", cmd, e)),
     }
-    out
 }
 
-fn handle_pwd() -> String {
+fn handle_pwd() -> (String, String) {
     match std::env::current_dir() {
-        Ok(path) => format!("{}\n", path.display()),
-        Err(e) => format!("Error getting current directory: {}\n", e),
+        Ok(path) => (format!("{}\n", path.display()), String::new()),
+        Err(e) => (String::new(), format!("pwd: {}\n", e)),
     }
 }
 
-fn handle_type(args: &[String]) -> String {
+fn handle_type(args: &[String]) -> (String, String) {
     if args.is_empty() {
-        return "type: missing argument".into();
+        return (String::new(), "type: missing argument\n".to_string());
     }
 
     let mut out: String = String::new();
@@ -150,7 +123,7 @@ fn handle_type(args: &[String]) -> String {
             out.push_str(&format!("{}: not found\n", cmd));
         }
     }
-    out
+    (out, String::new())
 }
 
 fn is_builtin(cmd: &str) -> bool {
@@ -162,16 +135,17 @@ fn parse_cmd(tokens: Vec<String>) -> Option<ParsedCommand> {
     let cmd: String = iter.next()?;
     let mut args: Vec<String> = Vec::new();
     let mut stdout_redirect: Option<String> = None;
+    let mut stderr_redirect: Option<String> = None;
 
     let mut tokens: std::iter::Peekable<std::vec::IntoIter<String>> = iter.peekable();
     while let Some(tok) = tokens.next() {
-        if tok == ">" {
-            stdout_redirect = tokens.next();
-        } else {
-            args.push(tok);
+        match tok.as_str() {
+            ">" => stdout_redirect = tokens.next(),
+            "2>" => stderr_redirect = tokens.next(),
+            _ => args.push(tok),
         }
     }
-    Some(ParsedCommand { cmd, args, stdout_redirect })
+    Some(ParsedCommand { cmd, args, stdout_redirect, stderr_redirect })
 }
 
 fn tokenise(input: &str) -> Vec<String> {
@@ -222,7 +196,10 @@ fn tokenise(input: &str) -> Vec<String> {
             }
 
             '>' if quote_state == QuoteState::None => {
-                if in_token && current == "1" {
+                if in_token && (current == "1" || current == "2") {
+                    if current == "2" {
+                        tokens.push("2".to_string());
+                    }
                     current.clear();
                 } else if in_token {
                     tokens.push(std::mem::take(&mut current));
@@ -250,4 +227,22 @@ fn tokenise(input: &str) -> Vec<String> {
     }
 
     tokens
+}
+
+fn write_stream(text: String, redirect: Option<String>, is_stderr: bool) {
+    if text.is_empty() {
+        return;
+    }
+    match redirect {
+        Some(path) => match File::create(&path) {
+            Ok(mut file) => {
+                if let Err(e) = file.write_all(text.as_bytes()) {
+                    eprintln!("Failed to write to {}: {}", path, e);
+                }
+            }
+            Err(e) => eprintln!("Failed to open {}: {}", path, e),
+        }
+        None if is_stderr => eprint!("{}", text),
+        None => print!("{}", text),
+    }
 }
