@@ -202,6 +202,7 @@ fn tokenise(input: &str) -> Vec<String> {
                         tokens.push(">".to_string());
                     }
                     current.clear();
+                    in_token = false;
                 } else {
                     if in_token {
                         tokens.push(std::mem::take(&mut current));
