@@ -4,6 +4,15 @@ use std::io::{self, Write};
 
 use super::builtins::BUILTINS;
 
+use std::fs::OpenOptions;
+use std::io::Write as _;
+
+fn debug_log(msg: &str) {
+    if let Ok(mut f) = OpenOptions::new().create(true).append(true).open("/tmp/shell_debug.log") {
+        let _ = writeln!(f, "{}", msg);
+    }
+}
+
 /// Returns None on Ctrl+D (EOF) with an empty buffer, Some(line) otherwise.
 pub fn read_line(prompt: &str) -> Option<String> {
     enable_raw_mode().expect("failed to enable raw mode");
@@ -14,6 +23,7 @@ pub fn read_line(prompt: &str) -> Option<String> {
     let mut buffer = String::new();
     let result = loop {
         let event = event::read().expect("failed to read event");
+        debug_log(&format!("{:?}", event));
 
         if let Event::Key(key_event) = event {
             // Only react to key presses, not releases (Windows sends both)
