@@ -1,0 +1,59 @@
+pub const BUILTINS: &[&str] = &["cd", "echo", "exit", "pwd", "type"];
+
+pub fn handle_cd(args: &[String]) -> (String, String) {
+    let Some(arg) = args.first() else {
+        return (String::new(), "cd: missing argument\n".to_string());
+    };
+
+    let path_buf = if arg == "~" || arg.starts_with("~/") {
+        match dirs::home_dir() {
+            Some(home) if arg == "~" => home,
+            Some(home) => home.join(&arg[2..]),
+            None => return (String::new(), "cd: could not determine home directory\n".to_string()),
+        }
+    } else {
+        std::path::PathBuf::from(arg)
+    };
+
+    if !path_buf.is_dir() {
+        return (String::new(), format!("cd: {}: No such file or directory\n", path_buf.display()));
+    }
+
+    match std::env::set_current_dir(&path_buf) {
+        Ok(_) => (String::new(), String::new()),
+        Err(e) => (String::new(), format!("cd: {}\n", e)),
+    }
+}
+
+pub fn handle_echo(args: &[String]) -> (String, String) {
+    (format!("{}\n", args.join(" ")), String::new())
+}
+
+pub fn handle_pwd() -> (String, String) {
+    match std::env::current_dir() {
+        Ok(path) => (format!("{}\n", path.display()), String::new()),
+        Err(e) => (String::new(), format!("pwd: {}\n", e)),
+    }
+}
+
+pub fn handle_type(args: &[String]) -> (String, String) {
+    if args.is_empty() {
+        return (String::new(), "type: missing argument\n".to_string());
+    }
+
+    let mut out: String = String::new();
+    for cmd in args {
+        if is_builtin(cmd) {
+            out.push_str(&format!("{} is a shell builtin\n", cmd));
+        } else if let Ok(path) = which::which(cmd) {
+            out.push_str(&format!("{} is {}\n", cmd, path.display()));
+        } else {
+            out.push_str(&format!("{}: not found\n", cmd));
+        }
+    }
+    (out, String::new())
+}
+
+pub fn is_builtin(cmd: &str) -> bool {
+    BUILTINS.contains(&cmd)
+}
