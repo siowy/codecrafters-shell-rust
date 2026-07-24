@@ -1,29 +1,19 @@
 #[allow(unused_imports)]
 
 mod builtins;
-mod completion;
 mod executor;
+mod input;
 mod parser;
 mod tokeniser;
 
-use rustyline::{Editor, error::ReadlineError};
+use std::io::{self, Write};
+
+use crate::input::read_line;
 
 fn main() {
-    let mut rl: Editor<completion::ShellHelper, rustyline::history::DefaultHistory> =
-        Editor::new().expect("Failed to create Editor");
-    rl.set_helper(Some(completion::ShellHelper));
-
     loop {
-        let read_line = rl.readline("$ ");
-        let input = match read_line {
-            Ok(line) => line,
-            Err(ReadlineError::Interrupted) => continue,
-            Err(ReadlineError::Eof) => break,
-            Err(e) => {
-                eprintln!("readline error: {}", e);
-                break;
-            }
-        };
+        let Some(input) = read_line("$ ") else { break };
+        io::stdout().flush().unwrap();
 
         let input: &str = input.trim();
         if input.is_empty() {
