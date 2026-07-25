@@ -1,10 +1,10 @@
 use super::builtins::BUILTINS;
 
 use rustyline::completion::{Completer, Pair};
-use rustyline::{Context, Helper};
 use rustyline::highlight::Highlighter;
 use rustyline::hint::Hinter;
 use rustyline::validate::Validator;
+use rustyline::{Context, Helper};
 
 pub struct ShellHelper;
 
@@ -12,7 +12,7 @@ impl Completer for ShellHelper {
     type Candidate = Pair;
     
     fn complete(
-        &self, // FIXME should be `&mut self`
+        &self,
         line: &str,
         pos: usize,
         _ctx: &Context<'_>,
@@ -21,10 +21,10 @@ impl Completer for ShellHelper {
         let text_before_cursor: &str = &line[..pos];
         let matches: Vec<Pair> = BUILTINS
             .iter()
-            .filter(|&cmd| cmd.starts_with(text_before_cursor))
-            .map(|&cmd| Pair {
+            .filter(|cmd| cmd.starts_with(text_before_cursor))
+            .map(|cmd| Pair {
                 display: cmd.to_string(),
-                replacement: cmd.to_string(),
+                replacement: format!("{} ", cmd),
             })
             .collect();
         Ok((0, matches))
