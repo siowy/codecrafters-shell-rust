@@ -6,7 +6,6 @@ use rustyline::validate::Validator;
 use rustyline::{Context, Helper};
 use std::cell::RefCell;
 use std::collections::HashSet;
-use std::hash::Hash;
 use std::time::{Duration, Instant};
 
 const CACHE_TTL: Duration = Duration::from_secs(5);
@@ -121,7 +120,7 @@ impl Completer for ShellHelper {
             .into_iter()
             .map(|name| Pair {
                 display: name.clone(),
-                replacement: name,
+                replacement: format!("{} ", name),
             })
             .collect();
         Ok((0, matches))
