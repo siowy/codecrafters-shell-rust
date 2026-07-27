@@ -134,22 +134,30 @@ impl Completer for ShellHelper {
 }
 
 fn complete_filename(prefix: &str) -> Vec<Pair> {
-    let Ok(entries) = std::fs::read_dir(".") else {
+    let (dir_part, name_preifx) = match prefix.rfind('/') {
+        Some(idx) => (&prefix[..=idx], &prefix[idx + 1..]),
+        None => ("", prefix),
+    };
+
+    let search_dir = if dir_part.is_empty() { "." } else { dir_part };
+
+    let Ok(entries) = std::fs::read_dir(search_dir) else {
         return Vec::new();
     };
 
     let mut matches: Vec<String> = entries
         .flatten()
         .filter_map(|entry| entry.file_name().into_string().ok())
-        .filter(|name| name.starts_with(prefix))
+        .filter(|name| name.starts_with(name_preifx))
         .collect();
 
     matches.sort();
 
     if matches.len() == 1 {
+        let full_path = format!("{}{}", dir_part, matches[0]);
         vec![Pair {
-            display: matches[0].clone(),
-            replacement: format!("{} ", matches[0]),
+            display: full_path.clone(),
+            replacement: format!("{} ", full_path),
         }]
     } else {
         Vec::new()
