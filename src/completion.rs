@@ -145,19 +145,34 @@ fn complete_filename(prefix: &str) -> Vec<Pair> {
         return Vec::new();
     };
 
-    let mut matches: Vec<String> = entries
+    let mut matches: Vec<std::fs::DirEntry> = entries
         .flatten()
-        .filter_map(|entry| entry.file_name().into_string().ok())
-        .filter(|name| name.starts_with(name_preifx))
+        .filter(|entry| {
+            entry
+                .file_name()
+                .into_string()
+                .map(|name| name.starts_with(name_preifx))
+                .unwrap_or(false)
+        })
         .collect();
 
-    matches.sort();
+    matches.sort_by_key(|e| e.file_name());
 
     if matches.len() == 1 {
-        let full_path = format!("{}{}", dir_part, matches[0]);
+        let entry = &matches[0];
+        let name = entry.file_name().into_string().unwrap();
+        let full_path = format!("{}{}", dir_part, name);
+        let is_dir = entry.metadata().map(|m| m.is_dir()).unwrap_or(false);
+
+        let replacement = if is_dir {
+            format!("{}/", full_path)
+        } else {
+            format!("{} ", full_path)
+        };
+
         vec![Pair {
-            display: full_path.clone(),
-            replacement: format!("{} ", full_path),
+            display: full_path,
+            replacement,
         }]
     } else {
         Vec::new()
