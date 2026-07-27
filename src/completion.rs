@@ -40,6 +40,10 @@ impl ShellHelper {
     }
 }
 
+fn find_word_start(line: &str, pos: usize) -> usize {
+    line[..pos].rfind(char::is_whitespace).map(|i| i + 1).unwrap_or(0)
+}
+
 fn scan_path_executables() -> Vec<String> {
     let mut names: HashSet<String> = HashSet::new();
 
@@ -99,31 +103,56 @@ impl Completer for ShellHelper {
         _ctx: &Context<'_>,
     ) -> rustyline::Result<(usize, Vec<Self::Candidate>)>
     {
-        let text_before_cursor: &str = &line[..pos];
+        let word_start: usize = find_word_start(line, pos);
+        let word: &str = &line[word_start..pos];
 
-        let mut names: HashSet<String> = BUILTINS
-            .iter()
-            .filter(|cmd| cmd.starts_with(text_before_cursor))
-            .map(|cmd| cmd.to_string())
-            .collect();
+        let matches = if word_start == 0 {
+            let mut names: HashSet<String> = BUILTINS
+                .iter()
+                .filter(|cmd| cmd.starts_with(word))
+                .map(|cmd| cmd.to_string())
+                .collect();
 
-        for exe in self.executable_names() {
-            if exe.starts_with(text_before_cursor) {
-                names.insert(exe);
+            for exe in self.executable_names() {
+                if exe.starts_with(word) {
+                    names.insert(exe);
+                }
             }
-        }
 
-        let mut sorted_names: Vec<String> = names.into_iter().collect();
-        sorted_names.sort();
+            let mut sorted: Vec<String> = names.into_iter().collect();
+            sorted.sort();
+            sorted
+                .into_iter()
+                .map(|name| Pair { display: name.clone(), replacement: format!("{} ", name) })
+                .collect()
+        } else {
+            complete_filename(word)
+        };
 
-        let matches: Vec<Pair> = sorted_names
-            .into_iter()
-            .map(|name| Pair {
-                display: name.clone(),
-                replacement: format!("{} ", name),
-            })
-            .collect();
-        Ok((0, matches))
+        Ok((word_start, matches))
+    }
+}
+
+fn complete_filename(prefix: &str) -> Vec<Pair> {
+    let Ok(entries) = std::fs::read_dir(".") else {
+        return Vec::new();
+    };
+
+    let mut matches: Vec<String> = entries
+        .flatten()
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .filter(|name| name.starts_with(prefix))
+        .collect();
+
+    matches.sort();
+
+    if matches.len() == 1 {
+        vec![Pair {
+            display: matches[0].clone(),
+            replacement: format!("{} ", matches[0]),
+        }]
+    } else {
+        Vec::new()
     }
 }
 
