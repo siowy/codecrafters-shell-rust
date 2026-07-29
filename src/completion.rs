@@ -158,25 +158,18 @@ fn complete_filename(prefix: &str) -> Vec<Pair> {
 
     matches.sort_by_key(|e| e.file_name());
 
-    if matches.len() == 1 {
-        let entry = &matches[0];
-        let name = entry.file_name().into_string().unwrap();
-        let full_path = format!("{}{}", dir_part, name);
-        let is_dir = entry.metadata().map(|m| m.is_dir()).unwrap_or(false);
+    matches
+        .into_iter()
+        .filter_map(|entry| {
+            let name = entry.file_name().into_string().ok()?;
+            let is_dir = entry.metadata().map(|m| m.is_dir()).unwrap_or(false);
+            let full_path = format!("{}{}", dir_part, name);
+            let display = if is_dir { format!("{}/", name) } else { name };
+            let replacement = if is_dir { format!("{}/", full_path) } else { format!("{} ", full_path) };
 
-        let replacement = if is_dir {
-            format!("{}/", full_path)
-        } else {
-            format!("{} ", full_path)
-        };
-
-        vec![Pair {
-            display: full_path,
-            replacement,
-        }]
-    } else {
-        Vec::new()
-    }
+            Some(Pair { display, replacement })
+        })
+        .collect()
 }
 
 impl Hinter for ShellHelper {

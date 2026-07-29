@@ -11,6 +11,8 @@ use rustyline::{Editor, error::ReadlineError};
 fn main() {
     let config = rustyline::Config::builder()
         .completion_type(rustyline::CompletionType::List)
+        .completion_show_all_if_ambiguous(false)
+        .bell_style(rustyline::config::BellStyle::Audible)
         .build();
 
     let mut rl: Editor<completion::ShellHelper, rustyline::history::DefaultHistory> =
