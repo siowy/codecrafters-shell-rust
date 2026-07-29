@@ -1,4 +1,4 @@
-pub const BUILTINS: &[&str] = &["cd", "echo", "exit", "pwd", "type"];
+pub const BUILTINS: &[&str] = &["cd", "complete", "echo", "exit", "pwd", "type"];
 
 pub fn handle_cd(args: &[String]) -> (String, String) {
     let Some(arg) = args.first() else {
