@@ -45,6 +45,7 @@ fn main() {
                 std::process::exit(code);
             },
             "cd" => builtins::handle_cd(&parsed.args),
+            "complete" => builtins::handle_complete(&parsed.args),
             "echo" => builtins::handle_echo(&parsed.args),
             "pwd" => builtins::handle_pwd(),
             "type" => builtins::handle_type(&parsed.args),

@@ -25,6 +25,15 @@ pub fn handle_cd(args: &[String]) -> (String, String) {
     }
 }
 
+pub fn handle_complete(args: &[String]) -> (String, String) {
+    match args {
+        [flag, cmd] if flag == "-p" => {
+            (String::new(), format!("complete: {}: no completion specification\n", cmd))
+        }
+        _ => (String::new(), "complete: usage: complete -p command\n".to_string()),
+    }
+}
+
 pub fn handle_echo(args: &[String]) -> (String, String) {
     (format!("{}\n", args.join(" ")), String::new())
 }
