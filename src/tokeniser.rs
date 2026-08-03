@@ -84,6 +84,14 @@ pub fn tokenise(input: &str) -> Vec<String> {
                 tokens.push(op.to_string());
             }
 
+            '&' if quote_state == QuoteState::None => {
+                if in_token {
+                    tokens.push(std::mem::take(&mut current));
+                    in_token = false;
+                }
+                tokens.push("&".to_string());
+            }
+
             c if c.is_whitespace() && quote_state == QuoteState::None => {
                 if in_token {
                     tokens.push(std::mem::take(&mut current));

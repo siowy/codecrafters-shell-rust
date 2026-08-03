@@ -3,6 +3,19 @@ use std::fs::OpenOptions;
 use std::io::Write;
 use std::process::Command;
 
+pub fn handle_background(cmd: &str, args: &[String]) -> Option<(usize, u32)> {
+    match Command::new(cmd).args(args).spawn() {
+        Ok(child) => {
+            let command_str = format!("{} {}", cmd, args.join(" "));
+            Some(crate::jobs::add_job(child, command_str))
+        }
+        Err(e) => {
+            eprint!("{}: {}", cmd, e);
+            None
+        }
+    }
+}
+
 pub fn handle_executable(cmd: &String, args: &[String]) -> (String, String) {
     match Command::new(cmd).args(args).output() {
         Ok(output) => (

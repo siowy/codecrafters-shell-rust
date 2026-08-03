@@ -4,6 +4,7 @@ mod builtins;
 mod completion;
 mod completions_registry;
 mod executor;
+mod jobs;
 mod parser;
 mod tokeniser;
 
@@ -34,9 +35,23 @@ fn main() {
         let input: &str = input.trim();
         if input.is_empty() { continue; }
 
-        let tokens: Vec<String> = tokeniser::tokenise(input);
+        let mut tokens: Vec<String> = tokeniser::tokenise(input);
+
+        let is_background: bool = matches!(tokens.last(), Some(t) if t == "&");
+        if is_background { tokens.pop(); }
 
         let Some(parsed) = parser::parse_cmd(tokens) else { continue };
+
+        if is_background {
+            if which::which(&parsed.cmd).is_ok() {
+                if let Some((job_id, pid)) = executor::handle_background(&parsed.cmd, &parsed.args) {
+                    println!("[{}] {}", job_id, pid);
+                }
+            } else {
+                eprintln!("{}: command not found", parsed.cmd);
+            }
+            continue;
+        }
 
         let (stdout, stderr) = match parsed.cmd.as_str() {
             "exit" => {
