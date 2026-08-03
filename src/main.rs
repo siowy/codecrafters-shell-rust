@@ -18,6 +18,7 @@ fn main() {
         .completion_type(rustyline::CompletionType::List)
         .completion_show_all_if_ambiguous(false)
         .bell_style(rustyline::config::BellStyle::Audible)
+        .auto_add_history(false)
         .build();
 
     let mut rl: Editor<completion::ShellHelper, rustyline::history::DefaultHistory> =
@@ -45,6 +46,7 @@ fn main() {
         if input.is_empty() { continue; }
 
         history::add(input);
+        let _ = rl.add_history_entry(input);
 
         let mut tokens: Vec<String> = tokeniser::tokenise(input);
 
