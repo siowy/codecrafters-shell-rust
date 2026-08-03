@@ -19,7 +19,6 @@ impl Status {
 
 pub struct Job {
     pub id: usize,
-    pub pid: u32,
     pub command: String,
     pub status: Status,
     pub child: Child,
@@ -27,21 +26,19 @@ pub struct Job {
 
 struct JobTable {
     jobs: HashMap<usize, Job>,
-    next_id: usize,
 }
 
 static JOB_TABLE: OnceLock<Mutex<JobTable>> = OnceLock::new();
 
 fn table() -> &'static Mutex<JobTable> {
-    JOB_TABLE.get_or_init(|| Mutex::new(JobTable { jobs: HashMap::new(), next_id: 1 }))
+    JOB_TABLE.get_or_init(|| Mutex::new(JobTable { jobs: HashMap::new() }))
 }
 
 pub fn add_job(child: Child, command: String) -> (usize, u32) {
     let mut t = table().lock().unwrap();
-    let id: usize = t.next_id;
-    t.next_id += 1;
+    let id: usize = t.jobs.keys().max().map(|max| max + 1).unwrap_or(1);
     let pid: u32 = child.id();
-    t.jobs.insert(id, Job { id, pid, command, status: Status::Running, child });
+    t.jobs.insert(id, Job { id, command, status: Status::Running, child });
     (id, pid)
 }
 
