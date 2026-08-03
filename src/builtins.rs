@@ -2,7 +2,7 @@ use rustyline::completion;
 
 use crate::completions_registry;
 
-pub const BUILTINS: &[&str] = &["cd", "complete", "echo", "exit", "pwd", "type"];
+pub const BUILTINS: &[&str] = &["cd", "complete", "echo", "exit", "jobs", "pwd", "type"];
 
 pub fn handle_cd(args: &[String]) -> (String, String) {
     let Some(arg) = args.first() else {
@@ -55,6 +55,10 @@ pub fn handle_complete(args: &[String]) -> (String, String) {
 
 pub fn handle_echo(args: &[String]) -> (String, String) {
     (format!("{}\n", args.join(" ")), String::new())
+}
+
+pub fn handle_jobs(args: &[String]) -> (String, String) {
+    (String::new(), String::new())
 }
 
 pub fn handle_pwd() -> (String, String) {

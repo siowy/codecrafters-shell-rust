@@ -48,6 +48,7 @@ fn main() {
             "cd" => builtins::handle_cd(&parsed.args),
             "complete" => builtins::handle_complete(&parsed.args),
             "echo" => builtins::handle_echo(&parsed.args),
+            "jobs" => builtins::handle_jobs(&parsed.args),
             "pwd" => builtins::handle_pwd(),
             "type" => builtins::handle_type(&parsed.args),
             _ => {
