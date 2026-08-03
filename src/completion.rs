@@ -8,7 +8,6 @@ use rustyline::validate::Validator;
 use rustyline::{Context, Helper};
 use std::cell::RefCell;
 use std::collections::HashSet;
-use std::fmt::format;
 use std::process::Command;
 use std::time::{Duration, Instant};
 

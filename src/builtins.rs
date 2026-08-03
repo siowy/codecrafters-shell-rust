@@ -45,6 +45,10 @@ pub fn handle_complete(args: &[String]) -> (String, String) {
                 }
             }
         }
+        [flag, cmd] if flag == "-r" => {
+            completions_registry::remove(cmd);
+            (String::new(), String::new())
+        }
         _ => (String::new(), "complete: usage: complete -C script command | complete -p command\n".to_string()),
     }
 }

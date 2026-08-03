@@ -15,3 +15,7 @@ pub fn register(cmd: String, script_path: String) {
 pub fn lookup(cmd: &str) -> Option<String> {
     registry().lock().unwrap().get(cmd).cloned()
 }
+
+pub fn remove(cmd: &str) {
+    registry().lock().unwrap().remove(cmd);
+}
