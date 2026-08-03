@@ -80,12 +80,7 @@ fn main() {
                     .unwrap_or(0);
                 std::process::exit(code);
             },
-            "cd" => builtins::handle_cd(&parsed.args),
-            "complete" => builtins::handle_complete(&parsed.args),
-            "echo" => builtins::handle_echo(&parsed.args),
-            "jobs" => builtins::handle_jobs(&parsed.args),
-            "pwd" => builtins::handle_pwd(),
-            "type" => builtins::handle_type(&parsed.args),
+            _ if builtins::is_builtin(&parsed.cmd) => executor::execute_builtin(&parsed.cmd, &parsed.args),
             _ => {
                 if which::which(&parsed.cmd).is_ok() {
                     executor::handle_executable(&parsed.cmd, &parsed.args)
@@ -95,7 +90,7 @@ fn main() {
             }
         };
 
-        executor::write_stream(stdout, parsed.stdout_redirect, parsed.stdout_append, false);
-        executor::write_stream(stderr, parsed.stderr_redirect, parsed.stderr_append, true);
+        executor::write_stream(&stdout, &parsed.stdout_redirect, parsed.stdout_append, false);
+        executor::write_stream(&stderr, &parsed.stderr_redirect, parsed.stderr_append, true);
     }
 }
