@@ -8,6 +8,8 @@ mod jobs;
 mod parser;
 mod tokeniser;
 
+use std::io::Write;
+
 use rustyline::{Editor, error::ReadlineError};
 
 fn main() {
@@ -22,6 +24,12 @@ fn main() {
     rl.set_helper(Some(completion::ShellHelper::new()));
 
     loop {
+        let done_output = jobs::reap_completed();
+        if !done_output.is_empty() {
+            print!("{}", done_output);
+            std::io::stdout().flush().unwrap();
+        }
+
         let input = match rl.readline("$ ") {
             Ok(line) => line,
             Err(ReadlineError::Interrupted) => continue,

@@ -46,6 +46,10 @@ pub fn add_job(child: Child, command: String) -> (usize, u32) {
 }
 
 pub fn list_jobs() -> String {
+    reap_and_format(true)
+}
+
+fn reap_and_format(include_running: bool) -> String {
     let mut t = table().lock().unwrap();
 
     for job in t.jobs.values_mut() {
@@ -62,9 +66,14 @@ pub fn list_jobs() -> String {
     let current: Option<usize> = ids.last().copied();
     let previous: Option<usize> = if ids.len() >= 2 { Some(ids[ids.len() - 2]) } else { None };
 
-    let mut out: String = String::new();
+    let mut out = String::new();
     for &id in &ids {
-        let job: &Job = &t.jobs[&id];
+        let job = &t.jobs[&id];
+        
+        if !include_running && job.status != Status::Done {
+            continue;
+        }
+
         let marker: &str = if Some(id) == current {
             "+"
         } else if Some(id) == previous {
@@ -72,8 +81,8 @@ pub fn list_jobs() -> String {
         } else {
             " "
         };
-
-        let status_label: &str = job.status.label();
+        
+        let status_label = job.status.label();
         let command_display: String = match job.status {
             Status::Done => job.command.clone(),
             Status::Running => format!("{} &", job.command),
@@ -87,4 +96,8 @@ pub fn list_jobs() -> String {
     t.jobs.retain(|_, job| job.status != Status::Done);
 
     out
+}
+
+pub fn reap_completed() -> String {
+    reap_and_format(false)
 }
