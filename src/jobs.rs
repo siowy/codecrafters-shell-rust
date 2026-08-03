@@ -4,12 +4,14 @@ use std::sync::{Mutex, OnceLock};
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Status {
+    Done,
     Running,
 }
 
 impl Status {
     fn label(&self) -> &'static str {
         match self {
+            Status::Done => "Done",
             Status::Running => "Running",
         }
     }
@@ -44,29 +46,45 @@ pub fn add_job(child: Child, command: String) -> (usize, u32) {
 }
 
 pub fn list_jobs() -> String {
-    let t = table().lock().unwrap();
+    let mut t = table().lock().unwrap();
 
-    let mut ids: Vec<&usize> = t.jobs.keys().collect();
+    for job in t.jobs.values_mut() {
+        if job.status == Status::Running {
+            if let Ok(Some(_exit_status)) = job.child.try_wait() {
+                job.status = Status::Done;
+            }
+        }
+    }
+
+    let mut ids: Vec<usize> = t.jobs.keys().copied().collect();
     ids.sort();
 
-    let current = ids.last().copied();
-    let previous = if ids.len() >= 2 { Some(ids[ids.len() - 2]) } else { None };
+    let current: Option<usize> = ids.last().copied();
+    let previous: Option<usize> = if ids.len() >= 2 { Some(ids[ids.len() - 2]) } else { None };
 
-    let mut out = String::new();
-    for id in ids {
-        let job = &t.jobs[id];
-        let marker = if Some(id) == current {
+    let mut out: String = String::new();
+    for &id in &ids {
+        let job: &Job = &t.jobs[&id];
+        let marker: &str = if Some(id) == current {
             "+"
         } else if Some(id) == previous {
             "-"
         } else {
             " "
         };
-        let status_label = job.status.label();
+
+        let status_label: &str = job.status.label();
+        let command_display: String = match job.status {
+            Status::Done => job.command.clone(),
+            Status::Running => format!("{} &", job.command),
+        };
+
         out.push_str(&format!(
             "[{}]{} {:<24}{}\n",
-            job.id, marker, status_label, job.command
+            job.id, marker, status_label, command_display
         ));
     }
+    t.jobs.retain(|_, job| job.status != Status::Done);
+
     out
 }
