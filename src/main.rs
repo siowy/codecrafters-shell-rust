@@ -2,6 +2,7 @@
 
 mod builtins;
 mod completion;
+mod completions_registry;
 mod executor;
 mod parser;
 mod tokeniser;

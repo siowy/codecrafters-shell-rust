@@ -1,3 +1,7 @@
+use rustyline::completion;
+
+use crate::completions_registry;
+
 pub const BUILTINS: &[&str] = &["cd", "complete", "echo", "exit", "pwd", "type"];
 
 pub fn handle_cd(args: &[String]) -> (String, String) {
@@ -27,10 +31,21 @@ pub fn handle_cd(args: &[String]) -> (String, String) {
 
 pub fn handle_complete(args: &[String]) -> (String, String) {
     match args {
-        [flag, cmd] if flag == "-p" => {
-            (String::new(), format!("complete: {}: no completion specification\n", cmd))
+        [flag, path, cmd] if flag == "-C" => {
+            completions_registry::register(cmd.clone(), path.clone());
+            (String::new(), String::new())
         }
-        _ => (String::new(), "complete: usage: complete -p command\n".to_string()),
+        [flag, cmd] if flag == "-p" => {
+            match completions_registry::lookup(cmd) {
+                Some(path) => {
+                    (format!("complete -C '{}' {}\n", path, cmd), String::new())
+                }
+                None => {
+                    (String::new(), format!("complete: {}: no completion specification\n", cmd))
+                }
+            }
+        }
+        _ => (String::new(), "complete: usage: complete -C script command | complete -p command\n".to_string()),
     }
 }
 
