@@ -26,7 +26,7 @@ pub fn format_history(limit: Option<usize>) -> String {
 }
 
 pub fn load_from_file(path: &str) -> std::io::Result<()> {
-    let contents = std::fs::read_to_string(path)?;
+    let contents: String = std::fs::read_to_string(path)?;
     let mut history = store().lock().unwrap();
 
     for line in contents.lines() {
@@ -36,4 +36,16 @@ pub fn load_from_file(path: &str) -> std::io::Result<()> {
     }
 
     Ok(())
+}
+
+pub fn save_to_file(path: &str) -> std::io::Result<()> {
+    let history = store().lock().unwrap();
+    let mut contents: String = String::new();
+
+    for cmd in history.iter() {
+        contents.push_str(cmd);
+        contents.push('\n');
+    }
+
+    std::fs::write(path, contents)
 }

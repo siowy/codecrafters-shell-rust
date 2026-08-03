@@ -4,6 +4,7 @@ use crate::completions_registry;
 use crate::history;
 use crate::history::format_history;
 use crate::history::load_from_file;
+use crate::history::save_to_file;
 use crate::parser::parse_cmd;
 
 pub const BUILTINS: &[&str] = &["cd", "complete", "echo", "exit", "history", "jobs", "pwd", "type"];
@@ -69,6 +70,12 @@ pub fn handle_history(args: &[String]) -> (String, String) {
                 Err(e) => (String::new(), format!("history: {}: {}\n", path, e)),
             }
         },
+        [flag, path] if flag == "-w" => {
+            match save_to_file(path) {
+                Ok(()) => (String::new(), String::new()),
+                Err(e) => (String::new(), format!("history: {}: {}\n", path, e)),
+            }
+        }
         [n] => {
             match n.parse::<usize>() {
                 Ok(limit) => (format_history(Some(limit)), String::new()),
@@ -76,7 +83,7 @@ pub fn handle_history(args: &[String]) -> (String, String) {
             }
         },
         [] => (format_history(None), String::new()),
-        _ => (String::new(), "history: usage: history [n] | history -r file\n".to_string()),
+        _ => (String::new(), "history: usage: history [n] | history -r file | history -w file\n".to_string()),
     }
 }
 
