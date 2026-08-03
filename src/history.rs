@@ -24,3 +24,16 @@ pub fn format_history(limit: Option<usize>) -> String {
     }
     out
 }
+
+pub fn load_from_file(path: &str) -> std::io::Result<()> {
+    let contents = std::fs::read_to_string(path)?;
+    let mut history = store().lock().unwrap();
+
+    for line in contents.lines() {
+        if !line.is_empty() {
+            history.push(line.to_string());
+        }
+    }
+
+    Ok(())
+}

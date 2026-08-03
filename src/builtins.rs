@@ -1,6 +1,10 @@
 use rustyline::completion;
 
 use crate::completions_registry;
+use crate::history;
+use crate::history::format_history;
+use crate::history::load_from_file;
+use crate::parser::parse_cmd;
 
 pub const BUILTINS: &[&str] = &["cd", "complete", "echo", "exit", "history", "jobs", "pwd", "type"];
 
@@ -58,15 +62,22 @@ pub fn handle_echo(args: &[String]) -> (String, String) {
 }
 
 pub fn handle_history(args: &[String]) -> (String, String) {
-    let limit = match args.first() {
-        Some(arg) => match arg.parse::<usize>() {
-            Ok(n) => Some(n),
-            Err(_) => return (String::new(), format!("history: {}: numeric argument required\n", arg)),
+    match args {
+        [flag, path] if flag == "-r" => {
+            match load_from_file(path) {
+                Ok(()) => (String::new(), String::new()),
+                Err(e) => (String::new(), format!("history: {}: {}\n", path, e)),
+            }
         },
-        None => None,
-    };
-
-    (crate::history::format_history(limit), String::new())
+        [n] => {
+            match n.parse::<usize>() {
+                Ok(limit) => (format_history(Some(limit)), String::new()),
+                Err(_) => (String::new(), format!("history: {}: numeric argument required\n", n)),
+            }
+        },
+        [] => (format_history(None), String::new()),
+        _ => (String::new(), "history: usage: history [n] | history -r file\n".to_string()),
+    }
 }
 
 pub fn handle_jobs(_args: &[String]) -> (String, String) {
