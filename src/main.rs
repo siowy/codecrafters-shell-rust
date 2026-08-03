@@ -48,7 +48,19 @@ fn main() {
         let is_background: bool = matches!(tokens.last(), Some(t) if t == "&");
         if is_background { tokens.pop(); }
 
-        let Some(parsed) = parser::parse_cmd(tokens) else { continue };
+        let segments: Vec<Vec<String>> = parser::split_pipeline(tokens);
+
+        if segments.len() > 1 {
+            let parsed_segments: Vec<parser::ParsedCommand> = segments.into_iter().filter_map(parser::parse_cmd).collect();
+            if is_background {
+                eprintln!("background pipelines are not yet supported");
+            } else {
+                executor::run_pipeline(parsed_segments);
+            }
+            continue;
+        }
+
+        let Some(parsed) = parser::parse_cmd(segments.into_iter().next().unwrap()) else { continue };
 
         if is_background {
             if which::which(&parsed.cmd).is_ok() {

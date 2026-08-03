@@ -40,3 +40,19 @@ pub fn parse_cmd(tokens: Vec<String>) -> Option<ParsedCommand> {
     }
     Some(ParsedCommand { cmd, args, stdout_redirect, stdout_append, stderr_redirect, stderr_append })
 }
+
+pub fn split_pipeline(tokens:Vec<String>) -> Vec<Vec<String>> {
+    let mut segments: Vec<Vec<String>> = Vec::new();
+    let mut current: Vec<String> = Vec::new();
+
+    for tok in tokens {
+        if tok == "|" {
+            segments.push(std::mem::take(&mut current));
+        } else {
+            current.push(tok);
+        }
+    }
+    
+    segments.push(current);
+    segments
+}

@@ -1,7 +1,7 @@
 use std::fs::File;
 use std::fs::OpenOptions;
+use std::process::{Command, Stdio};
 use std::io::Write;
-use std::process::Command;
 
 pub fn handle_background(cmd: &str, args: &[String]) -> Option<(usize, u32)> {
     match Command::new(cmd).args(args).spawn() {
@@ -23,6 +23,65 @@ pub fn handle_executable(cmd: &String, args: &[String]) -> (String, String) {
             String::from_utf8_lossy(&output.stderr).into_owned(),
         ),
         Err(e) => (String::new(), format!("{}: {}\n", cmd, e)),
+    }
+}
+
+fn open_redirect(path: &Option<String>, append: bool) -> Option<std::io::Result<std::fs::File>> {
+    path.as_ref().map(|p| {
+        if append {
+            std::fs::OpenOptions::new().create(true).append(true).open(p)
+        } else {
+            std::fs::File::create(p)
+        }
+    })
+}
+
+pub fn run_pipeline(commands: Vec<super::parser::ParsedCommand>) {
+    let n: usize = commands.len();
+    let mut children: Vec<std::process::Child> = Vec::with_capacity(n);
+    let mut prev_stdout: Option<std::process::ChildStdout> = None;
+
+    for (i, cmd) in commands.into_iter().enumerate() {
+        let is_last: bool = i == n - 1;
+
+        let mut command = Command::new(&cmd.cmd);
+        command.args(&cmd.args);
+
+        match prev_stdout.take() {
+            Some(stdout) => { command.stdin(Stdio::from(stdout)); }
+            None => { command.stdin(Stdio::inherit()); }
+        }
+
+        if !is_last {
+            command.stdout(Stdio::piped());
+        } else {
+            match open_redirect(&cmd.stdout_redirect, cmd.stdout_append) {
+                Some(Ok(file)) => { command.stdout(Stdio::from(file)); }
+                Some(Err(e)) => { eprintln!("Failed to open redirect: {}", e); return; }
+                None => { command.stdout(Stdio::inherit()); }
+            }
+        }
+
+        match open_redirect(&cmd.stdout_redirect, cmd.stdout_append) {
+            Some(Ok(file)) => { command.stderr(Stdio::from(file)); }
+            Some(Err(e)) => { eprintln!("Failed to open redirect: {}", e); return; }
+            None => { command.stderr(Stdio::inherit()); }
+        }
+
+        match command.spawn() {
+            Ok(mut child) => {
+                prev_stdout = child.stdout.take();
+                children.push(child);
+            }
+            Err(e) => {
+                eprintln!("{}: {}", cmd.cmd, e);
+                return;
+            }
+        }
+    }
+
+    for mut child in children {
+        let _ = child.wait();
     }
 }
 
