@@ -57,8 +57,8 @@ pub fn handle_echo(args: &[String]) -> (String, String) {
     (format!("{}\n", args.join(" ")), String::new())
 }
 
-pub fn handle_history(args: &[String]) -> (String, String) {
-    (String::new(), String::new())
+pub fn handle_history(_args: &[String]) -> (String, String) {
+    (crate::history::format_history(), String::new())
 }
 
 pub fn handle_jobs(_args: &[String]) -> (String, String) {

@@ -4,6 +4,7 @@ mod builtins;
 mod completion;
 mod completions_registry;
 mod executor;
+mod history;
 mod jobs;
 mod parser;
 mod tokeniser;
@@ -42,6 +43,8 @@ fn main() {
 
         let input: &str = input.trim();
         if input.is_empty() { continue; }
+
+        history::add(input);
 
         let mut tokens: Vec<String> = tokeniser::tokenise(input);
 
