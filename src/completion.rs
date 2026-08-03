@@ -136,7 +136,7 @@ impl Completer for ShellHelper {
 
             if let Some(script_path) = completions_registry::lookup(command_name) {
                 let prev_word: String = find_previous_word(line, word_start);
-                Ok((word_start, run_completer_script(&script_path, command_name, word, &prev_word)))
+                Ok((word_start, run_completer_script(&script_path, command_name, word, &prev_word, line, pos)))
             } else {
                 Ok((word_start, complete_filename(word)))
             }
@@ -192,11 +192,20 @@ fn find_previous_word(line: &str, word_start: usize) -> String {
     }
 }
 
-fn run_completer_script(script_path: &str, cmd: &str, word: &str, prev_word: &str) -> Vec<Pair> {
+fn run_completer_script(
+    script_path: &str,
+    cmd: &str,
+    word: &str,
+    prev_word: &str,
+    line: &str,
+    pos: usize
+) -> Vec<Pair> {
     let output = match Command::new(script_path)
         .arg(cmd)
         .arg(word)
         .arg(prev_word)
+        .env("COMP_LINE", line)
+        .env("COMP_POINT", pos.to_string())
         .output()
     {
         Ok(o) => o,
