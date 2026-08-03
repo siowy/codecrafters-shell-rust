@@ -49,12 +49,19 @@ pub fn list_jobs() -> String {
     let mut ids: Vec<&usize> = t.jobs.keys().collect();
     ids.sort();
 
-    let max_id: Option<usize> = ids.iter().copied().max().copied();
+    let current = ids.last().copied();
+    let previous = if ids.len() >= 2 { Some(ids[ids.len() - 2]) } else { None };
 
     let mut out = String::new();
     for id in ids {
         let job = &t.jobs[id];
-        let marker = if Some(*id) == max_id { "+" } else { "-" };
+        let marker = if Some(id) == current {
+            "+"
+        } else if Some(id) == previous {
+            "-"
+        } else {
+            " "
+        };
         let status_label = job.status.label();
         out.push_str(&format!(
             "[{}]{} {:<24}{}\n",
