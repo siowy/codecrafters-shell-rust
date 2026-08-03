@@ -132,10 +132,11 @@ impl Completer for ShellHelper {
 
             Ok((word_start, matches))
         } else {
-            let command_name = line.split_whitespace().next().unwrap_or("");
+            let command_name: &str = line.split_whitespace().next().unwrap_or("");
 
             if let Some(script_path) = completions_registry::lookup(command_name) {
-                Ok((word_start, run_completer_script(&script_path)))
+                let prev_word: String = find_previous_word(line, word_start);
+                Ok((word_start, run_completer_script(&script_path, command_name, word, &prev_word)))
             } else {
                 Ok((word_start, complete_filename(word)))
             }
@@ -182,8 +183,22 @@ fn complete_filename(prefix: &str) -> Vec<Pair> {
         .collect()
 }
 
-fn run_completer_script(script_path: &str) -> Vec<Pair> {
-    let output = match Command::new(script_path).output() {
+fn find_previous_word(line: &str, word_start: usize) -> String {
+    let before: &str = line[..word_start].trim_end();
+
+    match before.rfind(char::is_whitespace) {
+        Some(idx) => before[idx + 1..].to_string(),
+        None => before.to_string(),
+    }
+}
+
+fn run_completer_script(script_path: &str, cmd: &str, word: &str, prev_word: &str) -> Vec<Pair> {
+    let output = match Command::new(script_path)
+        .arg(cmd)
+        .arg(word)
+        .arg(prev_word)
+        .output()
+    {
         Ok(o) => o,
         Err(_) => return Vec::new(),
     };
