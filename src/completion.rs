@@ -1,3 +1,5 @@
+use crate::completions_registry;
+
 use super::builtins::BUILTINS;
 use rustyline::completion::{Completer, Pair};
 use rustyline::highlight::Highlighter;
@@ -6,6 +8,7 @@ use rustyline::validate::Validator;
 use rustyline::{Context, Helper};
 use std::cell::RefCell;
 use std::collections::HashSet;
+use std::process::Command;
 use std::time::{Duration, Instant};
 
 const CACHE_TTL: Duration = Duration::from_secs(5);
@@ -106,7 +109,7 @@ impl Completer for ShellHelper {
         let word_start: usize = find_word_start(line, pos);
         let word: &str = &line[word_start..pos];
 
-        let matches = if word_start == 0 {
+        if word_start == 0 {
             let mut names: HashSet<String> = BUILTINS
                 .iter()
                 .filter(|cmd| cmd.starts_with(word))
@@ -121,15 +124,22 @@ impl Completer for ShellHelper {
 
             let mut sorted: Vec<String> = names.into_iter().collect();
             sorted.sort();
-            sorted
+            
+            let matches = sorted
                 .into_iter()
                 .map(|name| Pair { display: name.clone(), replacement: format!("{} ", name) })
-                .collect()
-        } else {
-            complete_filename(word)
-        };
+                .collect();
 
-        Ok((word_start, matches))
+            Ok((word_start, matches))
+        } else {
+            let command_name = line.split_whitespace().next().unwrap_or("");
+
+            if let Some(script_path) = completions_registry::lookup(command_name) {
+                Ok((word_start, run_completer_script(&script_path)))
+            } else {
+                Ok((word_start, complete_filename(word)))
+            }
+        } 
     }
 }
 
@@ -170,6 +180,24 @@ fn complete_filename(prefix: &str) -> Vec<Pair> {
             Some(Pair { display, replacement })
         })
         .collect()
+}
+
+fn run_completer_script(script_path: &str) -> Vec<Pair> {
+    let output = match Command::new(script_path).output() {
+        Ok(o) => o,
+        Err(_) => return Vec::new(),
+    };
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+
+    let Some(first_line) = stdout.lines().next() else {
+        return Vec::new();
+    };
+
+    vec![Pair {
+        display: first_line.to_string(),
+        replacement: format!("{} ", first_line),
+    }]
 }
 
 impl Hinter for ShellHelper {
