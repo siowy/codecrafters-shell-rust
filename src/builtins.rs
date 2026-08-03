@@ -57,8 +57,16 @@ pub fn handle_echo(args: &[String]) -> (String, String) {
     (format!("{}\n", args.join(" ")), String::new())
 }
 
-pub fn handle_history(_args: &[String]) -> (String, String) {
-    (crate::history::format_history(), String::new())
+pub fn handle_history(args: &[String]) -> (String, String) {
+    let limit = match args.first() {
+        Some(arg) => match arg.parse::<usize>() {
+            Ok(n) => Some(n),
+            Err(_) => return (String::new(), format!("history: {}: numeric argument required\n", arg)),
+        },
+        None => None,
+    };
+
+    (crate::history::format_history(limit), String::new())
 }
 
 pub fn handle_jobs(_args: &[String]) -> (String, String) {

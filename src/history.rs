@@ -10,10 +10,16 @@ pub fn add(command: &str) {
     store().lock().unwrap().push(command.to_string());
 }
 
-pub fn format_history() -> String {
+pub fn format_history(limit: Option<usize>) -> String {
     let history = store().lock().unwrap();
-    let mut out = String::new();
-    for (i, cmd) in history.iter().enumerate() {
+
+    let start = match limit {
+        Some(n) => history.len().saturating_sub(n),
+        None => 0,
+    };
+
+    let mut out: String = String::new();
+    for (i, cmd) in history.iter().enumerate().skip(start) {
         out.push_str(&format!("{:5}  {}\n", i + 1, cmd));
     }
     out
