@@ -8,6 +8,7 @@ use rustyline::validate::Validator;
 use rustyline::{Context, Helper};
 use std::cell::RefCell;
 use std::collections::HashSet;
+use std::fmt::format;
 use std::process::Command;
 use std::time::{Duration, Instant};
 
@@ -214,14 +215,20 @@ fn run_completer_script(
 
     let stdout = String::from_utf8_lossy(&output.stdout);
 
-    let Some(first_line) = stdout.lines().next() else {
-        return Vec::new();
-    };
+    let mut candidates: Vec<String> = stdout
+        .lines()
+        .map(|s: &str| s.to_string())
+        .filter(|s: &String| !s.is_empty())
+        .collect();
 
-    vec![Pair {
-        display: first_line.to_string(),
-        replacement: format!("{} ", first_line),
-    }]
+    candidates.sort();
+    candidates
+        .into_iter()
+        .map(|name| Pair {
+            display: name.clone(),
+            replacement: format!("{} ", name),
+        })
+        .collect()
 }
 
 impl Hinter for ShellHelper {
