@@ -2,6 +2,7 @@ use rustyline::completion;
 
 use crate::completions_registry;
 use crate::history;
+use crate::history::append_to_file;
 use crate::history::format_history;
 use crate::history::load_from_file;
 use crate::history::save_to_file;
@@ -64,6 +65,12 @@ pub fn handle_echo(args: &[String]) -> (String, String) {
 
 pub fn handle_history(args: &[String]) -> (String, String) {
     match args {
+        [flag, path] if flag == "-a" => {
+            match append_to_file(path) {
+                Ok(()) => (String::new(), String::new()),
+                Err(e) => (String::new(), format!("history: {}: {}\n", path, e)),
+            }
+        },
         [flag, path] if flag == "-r" => {
             match load_from_file(path) {
                 Ok(()) => (String::new(), String::new()),

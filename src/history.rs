@@ -1,13 +1,42 @@
+use std::io::Write;
 use std::sync::{Mutex, OnceLock};
 
 static HISTORY: OnceLock<Mutex<Vec<String>>> = OnceLock::new();
+static LAST_APPENDED: OnceLock<Mutex<usize>> = OnceLock::new();
 
 fn store() -> &'static Mutex<Vec<String>> {
     HISTORY.get_or_init(|| Mutex::new(Vec::new()))
 }
 
+fn last_appended() -> &'static Mutex<usize> {
+    LAST_APPENDED.get_or_init(|| Mutex::new(0))
+}
+
 pub fn add(command: &str) {
     store().lock().unwrap().push(command.to_string());
+}
+
+pub fn append_to_file(path: &str) -> std::io::Result<()> {
+    let history = store().lock().unwrap();
+    let mut cursor = last_appended().lock().unwrap();
+
+    let start = *cursor;
+    if start >= history.len() { return Ok(()); }
+
+    let mut contents = String::new();
+    for cmd in &history[start..] {
+        contents.push_str(cmd);
+        contents.push('\n');
+    }
+
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)?;
+    file.write_all(contents.as_bytes())?;
+
+    *cursor = history.len();
+    Ok(())
 }
 
 pub fn format_history(limit: Option<usize>) -> String {
