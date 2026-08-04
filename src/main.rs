@@ -25,6 +25,17 @@ fn main() {
         Editor::with_config(config).expect("failed to create Editor");
     rl.set_helper(Some(completion::ShellHelper::new()));
 
+    if let Ok(histfile) = std::env::var("HISTFILE") {
+        if let Err(e) = history::load_from_file(&histfile) {
+            if e.kind() != std::io::ErrorKind::NotFound {
+                eprintln!("history: {}: {}", histfile, e);
+            }
+        }
+        for cmd in history::all_entries() {
+            let _ = rl.add_history_entry(&cmd);
+        }
+    }
+
     loop {
         let done_output = jobs::reap_completed();
         if !done_output.is_empty() {
@@ -35,7 +46,7 @@ fn main() {
         let input = match rl.readline("$ ") {
             Ok(line) => line,
             Err(ReadlineError::Interrupted) => continue,
-            Err(ReadlineError::Eof) => break,
+            Err(ReadlineError::Eof) => { crate::history::save_histfile_on_exit(); break; },
             Err(e) => {
                 eprintln!("readline error: {}", e);
                 break;
@@ -83,6 +94,7 @@ fn main() {
                 let code = parsed.args.first()
                     .and_then(|s| s.parse::<i32>().ok())
                     .unwrap_or(0);
+                crate::history::save_histfile_on_exit();
                 std::process::exit(code);
             },
             _ if builtins::is_builtin(&parsed.cmd) => executor::execute_builtin(&parsed.cmd, &parsed.args),

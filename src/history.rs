@@ -16,6 +16,10 @@ pub fn add(command: &str) {
     store().lock().unwrap().push(command.to_string());
 }
 
+pub fn all_entries() -> Vec<String> {
+    store().lock().unwrap().clone()
+}
+
 pub fn append_to_file(path: &str) -> std::io::Result<()> {
     let history = store().lock().unwrap();
     let mut cursor = last_appended().lock().unwrap();
@@ -65,6 +69,14 @@ pub fn load_from_file(path: &str) -> std::io::Result<()> {
     }
 
     Ok(())
+}
+
+pub fn save_histfile_on_exit() {
+    if let Ok(histfile) = std::env::var("HISTFILE") {
+        if let Err(e) = save_to_file(&histfile) {
+            eprintln!("history: {}: {}", histfile, e);
+        }
+    }
 }
 
 pub fn save_to_file(path: &str) -> std::io::Result<()> {

@@ -66,13 +66,6 @@ pub fn run_pipeline(commands: Vec<ParsedCommand>) {
     for (i, cmd) in commands.into_iter().enumerate() {
         let is_last: bool = i == n - 1;
 
-        if cmd.cmd == "exit" {
-            let code: i32 = cmd.args.first()
-                .and_then(|s| s.parse::<i32>().ok())
-                .unwrap_or(0);
-            std::process::exit(code);
-        }
-
         if is_builtin(&cmd.cmd) {
             let current_input: StageInput = std::mem::replace(&mut input, StageInput::Terminal);
 
