@@ -100,6 +100,34 @@ pub fn tokenise(input: &str) -> Vec<String> {
                 tokens.push("&".to_string());
             }
 
+            '$' if quote_state != QuoteState::Single => {
+                let mut name = String::new();
+
+                if let Some(&c) = chars.peek() {
+                    if c.is_ascii_alphabetic() || c == '_' {
+                        name.push(c);
+                        chars.next();
+                    }
+                }
+
+                while let Some(&c) = chars.peek() {
+                    if c.is_ascii_alphanumeric() || c == '_' {
+                        name.push(c);
+                        chars.next();
+                    } else {
+                        break;
+                    }
+                }
+
+                if name.is_empty() {
+                    current.push('$');
+                } else {
+                    let value = crate::variables::get(&name).unwrap_or_default();
+                    current.push_str(&value);
+                }
+                in_token = true;
+            }
+
             c if c.is_whitespace() && quote_state == QuoteState::None => {
                 if in_token {
                     tokens.push(std::mem::take(&mut current));
