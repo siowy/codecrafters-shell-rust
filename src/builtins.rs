@@ -58,6 +58,15 @@ pub fn handle_complete(args: &[String]) -> (String, String) {
 
 pub fn handle_declare(args: &[String]) -> (String, String) {
     match args {
+        [assignment] if assignment.contains('=') => {
+            match assignment.split_once('=') {
+                Some((name, value)) => {
+                    crate::variables::set(name, value);
+                    (String::new(), String::new())
+                }
+                None => unreachable!(),
+            }
+        }
         [flag, name] if flag == "-p" => {
             match crate::variables::get(name) {
                 Some(value) => {
@@ -69,7 +78,7 @@ pub fn handle_declare(args: &[String]) -> (String, String) {
             }
         }
         _ => {
-            (String::new(), "declare: usage: declare -p name\n".to_string())
+            (String::new(), "declare: usage: declare -p name | declare name=value\n".to_string())
         }
     }
 }
