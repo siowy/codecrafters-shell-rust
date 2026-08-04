@@ -1,12 +1,9 @@
 use rustyline::completion;
 
 use crate::completions_registry;
-use crate::history;
-use crate::history::append_to_file;
-use crate::history::format_history;
-use crate::history::load_from_file;
-use crate::history::save_to_file;
+use crate::history::{append_to_file, format_history, load_from_file, save_to_file};
 use crate::parser::parse_cmd;
+use crate::variables::get;
 
 pub const BUILTINS: &[&str] = &["cd", "complete", "declare", "echo", "exit", "history", "jobs", "pwd", "type"];
 
@@ -60,7 +57,21 @@ pub fn handle_complete(args: &[String]) -> (String, String) {
 }
 
 pub fn handle_declare(args: &[String]) -> (String, String) {
-    (String::new(), String::new())
+    match args {
+        [flag, name] if flag == "-p" => {
+            match crate::variables::get(name) {
+                Some(value) => {
+                    (format!("declare -- {}=\"{}\"\n", name, value), String::new())
+                }
+                None => {
+                    (String::new(), format!("declare: {}: not found\n", name))
+                }
+            }
+        }
+        _ => {
+            (String::new(), "declare: usage: declare -p name\n".to_string())
+        }
+    }
 }
 
 pub fn handle_echo(args: &[String]) -> (String, String) {

@@ -8,6 +8,7 @@ mod history;
 mod jobs;
 mod parser;
 mod tokeniser;
+mod variables;
 
 use std::io::Write;
 
