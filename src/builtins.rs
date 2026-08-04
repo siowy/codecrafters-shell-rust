@@ -8,7 +8,7 @@ use crate::history::load_from_file;
 use crate::history::save_to_file;
 use crate::parser::parse_cmd;
 
-pub const BUILTINS: &[&str] = &["cd", "complete", "echo", "exit", "history", "jobs", "pwd", "type"];
+pub const BUILTINS: &[&str] = &["cd", "complete", "declare", "echo", "exit", "history", "jobs", "pwd", "type"];
 
 pub fn handle_cd(args: &[String]) -> (String, String) {
     let Some(arg) = args.first() else {
@@ -57,6 +57,10 @@ pub fn handle_complete(args: &[String]) -> (String, String) {
         }
         _ => (String::new(), "complete: usage: complete -C script command | complete -p command\n".to_string()),
     }
+}
+
+pub fn handle_declare(args: &[String]) -> (String, String) {
+    (String::new(), String::new())
 }
 
 pub fn handle_echo(args: &[String]) -> (String, String) {

@@ -3,13 +3,14 @@ use std::fs::OpenOptions;
 use std::io::{Read, Write};
 use std::process::{Child, Command, Stdio};
 use std::thread;
-use crate::builtins::{is_builtin, handle_cd, handle_complete, handle_echo, handle_history, handle_jobs, handle_pwd, handle_type};
+use crate::builtins::{is_builtin, handle_cd, handle_complete, handle_declare, handle_echo, handle_history, handle_jobs, handle_pwd, handle_type};
 use crate::parser::ParsedCommand;
 
 pub fn execute_builtin(cmd: &str, args: &[String]) -> (String, String) {
     match cmd {
         "cd" => handle_cd(args),
         "complete" => handle_complete(args),
+        "declare" => handle_declare(args),
         "echo" => handle_echo(args),
         "history" => handle_history(args),
         "jobs" => handle_jobs(args),
