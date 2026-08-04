@@ -59,12 +59,13 @@ pub fn handle_complete(args: &[String]) -> (String, String) {
 pub fn handle_declare(args: &[String]) -> (String, String) {
     match args {
         [assignment] if assignment.contains('=') => {
-            match assignment.split_once('=') {
-                Some((name, value)) => {
-                    crate::variables::set(name, value);
-                    (String::new(), String::new())
-                }
-                None => unreachable!(),
+            let (name, value) = assignment.split_once('=').unwrap();
+
+            if crate::variables::is_valid_identifier(name) {
+                crate::variables::set(name, value);
+                (String::new(), String::new())
+            } else {
+                (String::new(), format!("declare: `{}': not a valid identifier\n", assignment))
             }
         }
         [flag, name] if flag == "-p" => {
