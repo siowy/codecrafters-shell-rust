@@ -115,7 +115,10 @@ pub fn tokenise(input: &str) -> Vec<String> {
                     }
 
                     let value = crate::variables::get(&name).unwrap_or_default();
-                    current.push_str(&value);
+                    if !value.is_empty() {
+                        current.push_str(&value);
+                        in_token = true;
+                    }
                 } else {
                     if let Some(&c) = chars.peek() {
                         if c.is_ascii_alphabetic() || c == '_' {
@@ -135,12 +138,15 @@ pub fn tokenise(input: &str) -> Vec<String> {
 
                     if name.is_empty() {
                         current.push('$');
+                        in_token = true;
                     } else {
                         let value = crate::variables::get(&name).unwrap_or_default();
-                        current.push_str(&value);
+                        if !value.is_empty() {
+                            current.push_str(&value);
+                            in_token = true;
+                        }
                     }
                 }
-                in_token = true;
             }
 
             c if c.is_whitespace() && quote_state == QuoteState::None => {
