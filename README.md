@@ -52,9 +52,9 @@ second line
 $ sleep 10 &
 [1] 84470
 $ jobs
-[1]+  Running                 sleep 2 &
+[1]+  Running                 sleep 10 &
 $ jobs
-[1]+  Done                    sleep 2
+[1]+  Done                    sleep 10
 ```
 
 `grep` and `sleep` are ordinary external binaries resolved via `$PATH` — the shell doesn't implement them, only the process-spawning, piping, and job-tracking machinery needed to run any external program correctly.
